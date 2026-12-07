@@ -1,5 +1,7 @@
 # 外设仪表台 / Peripheral Control Center
 
+> 中文说明见 [README.zh-CN.md](README.zh-CN.md) · English below
+
 **外设仪表台** (English: *Peripheral Control Center*) is a lightweight Windows desktop control
 center for an **ASUS ROG gaming mouse** and a **Razer BlackShark V2 Pro** headset. It talks directly
 to each device's HID interface — no Armoury Crate, no Razer Synapse, no drivers, no .NET SDK and no
