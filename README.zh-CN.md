@@ -1,188 +1,166 @@
-# 外设仪表台
+# 外设仪表台 / Peripheral Control Center
 
 > English: [README.md](README.md)
 
-Windows 10 下的罗技式轻量驱动替代：直接通过 ASUS 私有 HID 协议调节 ROG 月刃（Keris）
-Wireless AimPoint 36K 的 DPI、轮询率、按键响应与直线修正，并读取电量。
+**外设仪表台**是一款面向 Windows 的轻量级外设控制中心，用于管理 **ASUS ROG 游戏鼠标**和
+**雷蛇旋风黑鲨 V2 专业版（Razer BlackShark V2 Pro）耳机**。程序直接与两台设备的 HID 接口通信，
+无需 Armoury Crate、无需雷云（Razer Synapse）、无需驱动、无需 .NET SDK，也不依赖任何第三方运行库。
 
-另外新增了 **耳机** 页：只读显示雷蛇旋风黑鲨 V2 专业版（2023）通过 2.4G 接收器
-（`1532:0555`）的电量与充电线状态。不提供蓝牙、EQ、麦克风、THX、灯效或固件修改。
+> 应用界面自称 **“Peripheral Instrument // Control Deck”**，可执行文件为 `PeripheralInstrument.exe`。
 
-新版界面采用左侧常驻设备导轨，鼠标使用信号红，耳机使用信号绿；两页共享同一套仪器面板
-和状态层级。鼠标电量只在鼠标页显示，开机自启动属于全局设置，固定在左侧导轨底部。
+Windows 10/11 · .NET Framework 4.x（系统自带）· 单文件 x86 exe · 约 237 KB
 
-- 无需安装 Armoury Crate，也不依赖 .NET SDK 或任何第三方运行库
-- 单文件 exe，约 250 KB（内含 16–256 px 多尺寸图标与界面资源），.NET Framework 4.x 自带环境即可运行
-- **即时生效**：所有调整立刻写入鼠标并自动存进固件，没有「保存」按钮
+> 非官方社区项目，与华硕（ASUSTeK）或雷蛇（Razer）无隶属、赞助或支持关系。
 
-更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+## 界面截图
 
-## 使用方法
-
-双击 `dist\PeripheralInstrument.exe`（推荐，见下方「托盘图标与目录位置」），或把快捷方式放到桌面。
-
-![鼠标页](screenshot.png)
-
-![耳机页](screenshot-headset.png)
-
-| 操作 | 说明 |
+| 鼠标页 | 耳机页 |
 | --- | --- |
-| 点击「档位 N」 | 真正切换到该 DPI 档并写入固件（鼠标上 4 档，等效于按滚轮下方的 DPI 键） |
-| 拖动滑块 / 滚轮 / 点击 +- | 调整当前档位的 DPI，步进 50；松手立刻写入 |
-| 「常用」行 | 一键把当前档位设为 400 / 800 / 1600 / 2400 / 3200 |
-| 轮询率 | 125 / 250 / 500 / 1000 Hz，点中立刻写入 |
-| 按键响应 | 4–32 ms 去抖，数值越小触发越快，点中立刻写入 |
-| 直线修正 | 开启后移动轨迹更接近水平或垂直，切换立刻写入 |
-| 开机自启动 | 应用内开关 + 托盘勾选项，写当前用户 HKCU Run 键，登录 Windows 时自动静默启动到托盘，不弹出主窗口，无需管理员权限；关闭即删除键值 |
-| 重复启动 | 已有进程运行时再次双击 exe 不会新开进程，而是唤醒已运行窗口 |
-| 重新读取 | 从鼠标重新读取全部状态 |
-| 关闭按钮 / ESC | 收进系统托盘。窗口隐藏或最小化期间程序**完全不访问鼠标**（不轮询、不占用设备句柄），重新打开窗口时立刻读一次 |
-| 托盘图标 | 双环：外圈红色为鼠标，内圈绿色为耳机；悬停提示同时显示两台设备电量。窗口收起期间每 5 分钟低频刷新（全屏游戏时暂停） |
-| 托盘右键 | 电量状态行可直接点击进入对应设备页；菜单保留显示主窗口 / 重新读取两台设备 / **开机自启动** / 退出 |
-| 托盘诊断 | 底部按钮，把托盘的注册状态和图标位置写进脚注，同时记录到 `tray.log` |
-| 鼠标 / 耳机 | 切换右侧设备页；耳机页选中时立即读取一次，之后每 60 秒刷新 |
-| 耳机 · 重新读取耳机电量 | 只读查询耳机电量与充电线状态，读完立即释放 HID 句柄 |
+| ![鼠标页](screenshot.png) | ![耳机页](screenshot-headset.png) |
 
-## 雷蛇旋风黑鲨 V2 专业版（2.4G）
+## 项目介绍
 
-耳机通过 2.4G 接收器连接时，程序只接受同时满足以下条件的 HID 集合：Razer VID `1532`、
-PID `0555`、产品名包含 `BlackShark V2 Pro`、用法页 `0xFF00`。这是为了避开同厂的鼠标、
-键盘和另一个 `000C` 消费控制集合。
+程序在一个窗口内管理两台设备：
 
-- **共享打开**：雷云保持开启也能读取；程序不抢占句柄，每次查询后立即关闭。
-- **不是鼠标协议**：这个型号使用 64 字节 `PA` 帧，不能用雷蛇鼠标常见的 90 字节报告。
-- `0x21` 返回电量 0–100；`0x2A` 返回 `0`（电池供电）或非零（已连接充电线）。
-- 接收器会先推送无关的 `PI` 状态帧，程序只在命令回显和 ACK 匹配时采用读数。
-- 耳机页不可见、窗口收起/最小化或全屏游戏在前台时，**不访问耳机**。
-- 接收器在线但耳机没响应时，显示“接收器在线 · 耳机未响应”，不会把旧值当成当前电量。
-- 充电字节只证明充电通路已连接；界面写“已连接充电线”，不声称电池正在充能。
+- **鼠标** —— 华硕 ROG 月刃 AimPoint 36K（ROG Keris Wireless AimPoint 36K）。通过 2.4G 接收器
+  （USB PID `0x1A68`）或蓝牙（`0x1A66`）连接；华硕 VID `0x0B05`。
+- **耳机** —— 雷蛇旋风黑鲨 V2 专业版（2023），通过 2.4G 接收器连接
+  （雷蛇 VID `0x1532`，PID `0x0555`）。
 
-协议事实参考 HaloBattery 的 MIT `providers/blackshark.py` 与 OpenRazer PR #2862
-（同一 `1532:0555` 硬件）；只使用协议事实，不复制驱动代码，也不打包雷蛇软件。
-该协议并非官方公开规范。
+左侧常驻设备导轨用于在鼠标页与耳机页之间切换；鼠标使用信号红主色，耳机使用信号绿主色。
 
-**即时生效**：每次调整都会立刻写入鼠标、回读校验、再写入固件，断电或换机都不会丢失。
-拖动滑块时只在松手那一刻写一次；点击 chip、±、滚轮都是点完即写。
-回读值和期望不一致时界面会直接报错，不会假装成功。
+## 功能介绍
 
-**切换生效档位**：点「档位 N」不只是选中要编辑的槽位，它会立刻把鼠标切到该档
-（SET_SETTING 字段 9，值为 1–4 的档位号）并写入固件，断电后依然生效。
-这是本项目实测挖出来的命令，libratbag 只读同一字节用于打 is_active 标记、从不写回。
+### 鼠标（读写）
 
-## 设备访问策略（为什么不卡）
+- **DPI 管理** —— 4 个板载档位，50 步进调节，一键常用值（400 / 800 / 1600 / 2400 / 3200）。
+  点击某个档位会真正把鼠标切换到该档并写入固件。
+- **回报率** —— 125 / 250 / 500 / 1000 Hz。
+- **Debounce 防抖** —— 4–32 ms（数值越小触发越快）。
+- **角度修正（直线修正）** —— 开 / 关。
+- **电量显示** —— 鼠标页显示电量百分比，托盘图标外圈同步显示。
+- **即时生效** —— 所有调整立即写入鼠标并保存进板载固件，没有「保存」按钮。
+- **托盘管理** —— 双环托盘图标（外圈红=鼠标，内圈绿=耳机），悬停提示与右键菜单；菜单含可点击的
+  设备电量行、「显示主窗口」、「重新读取两台设备」、「开机自启动」与「退出」。
+- **开机启动** —— 应用内开关 + 托盘菜单项，写入当前用户的
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 键值，无需管理员权限；登录时静默启动到托盘，
+  手动双击仍会打开窗口。
 
-| 状态 | vendor 句柄 | 轮询 |
-| --- | --- | --- |
-| 窗口可见、无全屏程序 | 保持打开 | 每 60 s 一条电量命令（约 4–5 ms）；每 5 分钟一次全量读 |
-| 窗口隐藏 / 最小化 / 在托盘 | **释放** | 停止，仅每 5 分钟一次 4–5 ms 电量读（刷新托盘电量） |
-| 全屏程序在前台 | **释放** | 完全停止，连托盘保活也跳过 |
+### 耳机（只读）
 
-全屏检测每 3 s 做一次（`GetForegroundWindow` + 矩形 + 窗口样式，不碰设备），
-所以全屏游戏期间程序对它所在的 HID 链路零流量。
+- **2.4G 接收器连接状态** —— 显示接收器是否在线、耳机是否有响应。
+- **电量百分比**（0–100）。
+- **充电状态** —— 区分「电池供电」与「已连接充电线」。
+- 切换到耳机页时读取一次，页面可见期间定时刷新；**每次查询后立即释放共享 HID 句柄**，
+  因此雷云可以保持开启。
+- 不提供 EQ、麦克风、THX、灯效或固件修改。
 
-## 托盘图标与目录位置
+### 设备访问策略
 
-Windows 只允许**完整性级别不低于 Medium** 的进程向任务栏添加图标。如果 exe 所在的目录
-带有 Low 完整性标签（Mandatory Label），从那里启动的进程就是 Low，`Shell_NotifyIcon` 会被
-UIPI 直接拒绝并返回 `ERROR_ACCESS_DENIED (5)`，表现就是「程序能跑、但托盘里没有图标」。
+当窗口隐藏、最小化或前台为全屏程序时，程序会**释放 vendor HID 句柄并停止轮询**，避免与设备
+争抢 HID 链路。托盘电量由低频保活（约 5 分钟一次）刷新；全屏检测约每 3 秒一次，且不接触设备。
 
-- 交付用的 `deliver\` 目录是普通目录，从里面启动即可正常显示托盘图标
-- 如果复制到别处后托盘消失，先点「托盘诊断」：脚注会写明当前的完整性级别
-- 详细日志在 `%LOCALAPPDATA%\PeripheralInstrument\tray.log`（该位置不可写时依次回退到 exe 同目录、临时目录），会记录 `NIM_ADD ok` / 失败错误码 / 图标坐标
-- 托盘注册失败时**关闭窗口不会隐藏**，程序会保持窗口显示并给出提示，避免关掉后无路可回
+## 技术架构
+
+- **语言 / 运行时** —— 使用 C# 编写，目标 **.NET Framework 4.x**（按 C# 5 语法兼容编写）。
+- **界面** —— **WPF**，单一无边框窗口定义于 `ui/MainWindow.xaml`，以嵌入资源方式加载。
+- **设备通信** —— 通过 **SetupAPI / hid.dll（`HidD_*`、`HidP_*`）/ kernel32
+  （`CreateFile`、`ReadFile`、`WriteFile`）** 的 P/Invoke 直接访问 **HID**。ASUS 鼠标使用其私有
+  HID 协议；雷蛇耳机使用 64 字节的“PA”交换。
+- **打包** —— 使用系统自带的 `csc.exe` 将全部源码编译为单一 **x86** `.exe`，内嵌 XAML、多尺寸
+  图标与 DPI 清单。无需 NuGet、SDK 或 Visual Studio。
 
 ## 环境要求
 
-- Windows 10 / 11（x86 与 x64 系统均可，程序以 x86 编译）
-- .NET Framework 4.5 以上（Win10 自带 4.8）
-- 鼠标通过 2.4 GHz 接收器（USB PID `1A68`）或蓝牙（`1A66`）连接
+- Windows 10 或 Windows 11（32 位或 64 位系统均可，程序本身以 x86 编译）。
+- .NET Framework 4.5 及以上（Windows 10/11 自带 4.8）。
+- ASUS ROG 鼠标通过 2.4G USB 接收器（PID `0x1A68`）或蓝牙（`0x1A66`）连接。
+- 雷蛇旋风黑鲨 V2 专业版（2023）通过 2.4G USB 接收器（`1532:0555`）连接。
+- 正常使用及开机自启动均不需要管理员权限。
 
-## 协议说明
-
-命令基于 libratbag（MIT）的 `src/asus.c`，并在本机对真机做了逐条验证：
-
-| 命令 | 用途 |
-| --- | --- |
-| `0x0412` GET_SETTINGS | 参数 2 = 分离 XY 的 4 档 DPI；参数 0 = 轮询率/按键响应/直线修正 |
-| `0x0012` GET_PROFILE | 当前 profile、当前生效档位、固件版本 |
-| `0x0712` GET_BATTERY | 电量。**libratbag 中没有此命令，是本项目实测新增** |
-| `0x3151` SET_SETTING | 写 DPI（字段 0-3）/ 轮询率（4）/ 按键响应（5）/ 直线修正（6）/ **当前生效档位（9）** |
-| `0x0250` SET_PROFILE | 切换板载 profile（**不是** DPI 档位） |
-| `0x0350` SAVE | 写入固件 |
-
-DPI 换算：`dpi = 寄存器值 * 50 + 50`。
-
-**响应帧的字节偏移**：响应前 2 字节是命令码回显，libratbag 的 `results[]` 数组从
-第 3 字节（`raw[2]`）开始算。所以 libratbag 里的 `results[n]` 对应 `raw[n + 2]`：
-
-| 字段 | libratbag | 实际字节 |
-| --- | --- | --- |
-| profile id | `results[8]` | `raw[10]` |
-| 当前 DPI 档 | `results[9] - 1` | `raw[11] - 1` |
-| 固件版本 | `results[4..2]` | `raw[6..4]` |
-
-漏掉这 2 字节的偏移会让当前档位读成 6（被夹到最后一档），界面就会一直显示
-3200 DPI，而鼠标实际在 1200。这个 bug 已修复。
-
-电量帧形如 `12 07 00 00 62 01 0A 28 10 ...`（64 字节，已剥掉 report id），
-第 5 字节（下标 4）是百分比。这个命令**不吃参数**，0-8 全部参数返回同一帧；
-命令空间全扫（`0x00xx`-`0x30xx` x `0x12/0x13`）也没有额外的充电状态命令，
-第 6 字节恒为 `01`、与是否插电无关。所以界面只显示电量与电量描述，
-**不显示「充电中」**——这是本机真机实测的硬限制，不是界面偷懒。
-
-## 两个实现上的坑
-
-1. **必须用同步句柄**。这个 vendor collection 用 `FILE_FLAG_OVERLAPPED` 打开后，
-   `WriteFile` 必然超时；`HidD_SetOutputReport` 直接返回错误 203。
-   必须 `CreateFile` 不带 overlapped 标志，然后同步 `WriteFile` + `ReadFile`。
-   代价是同步 `ReadFile` 会永久阻塞，所以用一个看门狗线程在超时后调
-   `CancelSynchronousIo` 打断它（实测 19 ms 返回，无超时）。
-2. **接口枚举**：只有 `usagePage = 0xFF01` 的那个接口能收发私有协议。
-   `HidP_GetCaps` 的成功返回值是 `0x00110000` 而不是 0；
-   `SetupDiGetDeviceInterfaceDetail` 里路径的偏移在 x64 是 8、x86 是 4。
-
-## 目录结构
-
-```
-src/NativeMethods.cs     SetupAPI / HID / kernel32 的 P/Invoke
-src/AsusHidDevice.cs     设备枚举与同步收发（含 CancelSynchronousIo 看门狗）
-src/AsusProtocol.cs      命令封装与状态解析
-src/Connection.cs        连接方式识别（2.4G / 蓝牙 / 有线）
-src/AutoStart.cs         开机自启动（HKCU Run 键读写）
-src/TrayIcon.cs          托盘图标、电量气泡与右键菜单
-src/MainController.cs    界面与设备之间的绑定
-src/App.cs               入口、DPI 感知、窗口图标、离屏渲染自检
-ui/MainWindow.xaml       界面（无边框窗口 + 卡片布局）
-ui/app.ico               程序图标，16/24/32/48/64/128/256 七个尺寸
-ui/app.manifest          DPI 感知声明，缺它窗口会被系统拉伸放大
-build/build.ps1          构建脚本
-dist/                    编译产物
-```
-
-## 重新编译
-
-用系统自带的 .NET Framework 编译器即可，不需要装 SDK：
+## 编译和运行
 
 ```powershell
-cd <项目目录>
-$gac='C:\Windows\Microsoft.NET\assembly'
-$a=@('/nologo','/target:winexe','/platform:x86','/out:dist\PeripheralInstrument.exe')
-$a+='src\NativeMethods.cs','src\AsusHidDevice.cs','src\AsusProtocol.cs','src\Connection.cs','src\TrayIcon.cs','src\App.cs','src\MainController.cs'
-$a+='/resource:ui\MainWindow.xaml,ui.MainWindow.xaml'
-$a+='/win32icon:ui\app.ico','/win32manifest:ui\app.manifest'
-$a+="/r:$gac\GAC_MSIL\PresentationFramework\v4.0_4.0.0.0__31bf3856ad364e35\PresentationFramework.dll"
-$a+="/r:$gac\GAC_32\PresentationCore\v4.0_4.0.0.0__31bf3856ad364e35\PresentationCore.dll"
-$a+="/r:$gac\GAC_MSIL\WindowsBase\v4.0_4.0.0.0__31bf3856ad364e35\WindowsBase.dll"
-$a+="/r:$gac\GAC_MSIL\System.Xaml\v4.0_4.0.0.0__b77a5c561934e089\System.Xaml.dll"
-& C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe @a
+# 在仓库根目录执行
+.\build\build.ps1                        # -> dist\PeripheralInstrument.exe
+.\build\build.ps1 -Out C:\tmp\test.exe   # 自定义输出路径
 ```
 
-注意：
-- 这个 `csc.exe` 只支持 C# 5 语法（不能用 `out var`、字符串内插、`?.`）。
-- `System.Windows.Forms` 与 `System.Drawing` **不要**手动 `/r:` 引用，
-  csc 会自动带入；重复引用会报 `error CS1703: 已导入一个具有相同标识的程序集`。
-- `/out:` 里的中文文件名**在交互式 / 内联 PowerShell 里完全正常**，上面这段直接粘到终端跑就行。
-  只有当同一段命令被存成 `.ps1` 脚本文件再执行时才会因文件编码变成乱码；
-  那种情况下的稳妥做法是先编译成 ASCII 名，再用 `Move-Item` 重命名。
-- 左卡电量圆环占 128 px，靠底部对齐。上面「规格」区 `StackPanel` 的 `Margin="2,16,2,0"`
-  与四行规格的 `Margin="0,0,0,10"` 是为它腾出空间用的，改大就会把圆环顶部裁掉。
+随后运行 `dist\PeripheralInstrument.exe`。exe 未签名，Windows SmartScreen 可能提示；
+选择「更多信息」→「仍要运行」，或自行编译。
+
+说明：
+
+- .NET Framework 的 `csc.exe` 只支持 **C# 5** 语法（不能用 `out var`、字符串内插、`?.`）。
+- `System.Drawing` / `System.Windows.Forms` 会被自动引入，**不要**手动 `/r:` 引用，
+  重复引用会报 `error CS1703`。
+
+### 诊断开关
+
+| 开关 | 作用 |
+| --- | --- |
+| `--no-poll` | 保留托盘与窗口，但停止周期性轮询设备 |
+| `--no-device` | 完全不打开 vendor HID 集合（仅检查界面） |
+| `--shot <png>` | 将窗口离屏渲染为 PNG 后退出 |
+| `--shot-live <png>` | 同上，但先读取设备实时状态 |
+| `--shot-headset <png>` | 同 `--shot-live`，渲染耳机页 |
+| `--icon <png>` | 导出托盘图标条 |
+
+## 项目目录结构
+
+```
+control-center/
+├─ build/
+│  ├─ build.ps1                 构建脚本（系统自带 csc.exe -> 单文件 x86 exe）
+│  └─ test.ps1                  耳机测试工程的构建脚本
+├─ src/                         C# 源码（C# 5 / .NET Framework 4.x）
+│  ├─ App.cs                    入口、单实例、DPI、离屏渲染
+│  ├─ MainController.cs         界面绑定、轮询、挂起策略、耳机页状态
+│  ├─ NativeMethods.cs          SetupAPI / HID / kernel32 的 P/Invoke
+│  ├─ Connection.cs             连接方式识别（2.4G / 蓝牙 / 有线）
+│  ├─ AsusHidDevice.cs          ASUS 鼠标枚举 + 同步 HID 收发
+│  ├─ AsusProtocol.cs           ASUS 命令封装 / 状态解析
+│  ├─ AutoStart.cs              开机自启动（HKCU Run 键读写）
+│  ├─ TrayIcon.cs               托盘图标、双电量环、右键菜单、诊断
+│  ├─ WindowFit.cs              窗口尺寸适配
+│  ├─ RazerHidDevice.cs         雷蛇 HID 枚举 + PA 交换
+│  ├─ RazerBlackSharkProtocol.cs 黑鲨帧解析
+│  ├─ HeadsetService.cs         耳机读取服务
+│  ├─ HeadsetController.cs      耳机页控制器
+│  ├─ HeadsetPageState.cs       耳机页视图状态
+│  └─ HeadsetTransactionPlan.cs 有界读取重试计划
+├─ ui/
+│  ├─ MainWindow.xaml           无边框 WPF 界面（Control Deck）
+│  ├─ app.ico                   多尺寸程序图标
+│  ├─ app.manifest              DPI 感知声明
+│  └─ hero.png、icon-source.svg、icon-small-source.svg   图标资源
+├─ tests/
+│  ├─ HeadsetProtocolTests.cs   协议解析测试
+│  ├─ HeadsetServiceTests.cs    服务 / 重试测试
+│  ├─ HeadsetProbe.cs           真机探针
+│  └─ HeadsetTests.csproj
+├─ docs/superpowers/            设计与实现笔记（plans、specs）
+├─ design-previews/             界面探索预览（tactical / industrial）
+├─ screenshot.png               鼠标页截图
+├─ screenshot-headset.png       耳机页截图
+├─ tray-icons.png               托盘图标条
+├─ README.md、README.zh-CN.md
+├─ CHANGELOG.md、DESIGN.md、UX-CONTRACT.md、HANDOFF.md
+└─ DISCLAIMER.md、CONTRIBUTING.md、LICENSE
+```
+
+## 免责声明
+
+本项目为**非官方**项目，与华硕电脑（ASUSTeK Computer Inc.）及雷蛇（Razer Inc.）**无隶属、赞助或
+支持关系**。“ROG”“Armoury Crate”“Razer”“BlackShark”“Synapse”等为其各自所有者的商标，
+此处仅用于说明兼容性。
+
+本工具通过**私有且未公开的 HID 协议**与鼠标通信，并会把设置写入鼠标的**板载固件**。相关命令仅在
+单一型号（ROG Keris Wireless AimPoint 36K）上验证；其它 ROG 型号可能共用该协议但未经测试。
+本软件按“原样”提供，不附带任何形式的担保。使用风险自负；作者不对硬件损坏、数据丢失或保修失效
+承担责任。若希望保留恢复官方默认的方式，请保留 Armoury Crate（或一份设置备份）。若只想不接触
+设备地查看界面，可先用 `--no-device`。
+
+## 许可证
+
+[MIT](LICENSE)。与 ASUSTeK 及 Razer 无关。
