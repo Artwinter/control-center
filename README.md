@@ -79,11 +79,26 @@ A low-frequency keep-alive (~5 min) refreshes the tray rings; fullscreen detecti
 
 ## Requirements
 
-- Windows 10 or Windows 11 (32-bit or 64-bit OS; the app itself is compiled x86).
+- Windows 10 (tested on x64) or Windows 11 (untested); the app itself is compiled x86.
 - .NET Framework 4.5 or later (Windows 10/11 ship with 4.8).
 - ASUS ROG mouse connected via its 2.4 GHz USB receiver (PID `0x1A68`) or Bluetooth (`0x1A66`).
 - Razer BlackShark V2 Pro (2023) connected via its 2.4 GHz USB receiver (`1532:0555`).
 - No administrator rights are required for normal use or for launch-at-logon.
+
+## Compatibility and testing
+
+| Device / OS | Status |
+| --- | --- |
+| ASUS ROG Keris Wireless AimPoint 36K (USB `0x1A68` / BT `0x1A66`) | **Tested** on physical hardware |
+| Razer BlackShark V2 Pro (2023) (USB `1532:0555`) | **Tested** — read-only paths only |
+| Other ROG mice sharing the ASUS private HID protocol | **Untested** — DPI / polling / debounce writes are model-specific |
+| Other Razer headsets | **Untested** — the 64-byte "PA" exchange is model-specific |
+| Windows 10 (x64, x86 build) | **Tested** |
+| Windows 11 | Untested — same .NET 4.8 / HID stack, expected to work |
+
+> No prebuilt binary is published on purpose. Firmware writes are model-specific and, in the worst
+> case, irreversible. Build from source and start with `--no-device` (UI-only) if your hardware
+> differs from the two devices above.
 
 ## Build and run
 
